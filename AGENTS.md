@@ -57,8 +57,8 @@ a next.js app that lets you search github profiles, compare users, get ai summar
 
 ## features
 - [x] scaffold
-- [ ] username search + profile page (avatar, name, bio, followers, following, public repos count)
-- [ ] repo listing per user (name, description, stars, language, forks, link)
+- [x] username search + profile page (avatar, name, bio, followers, following, public repos count)
+- [x] repo listing per user (name, description, stars, language, forks, link)
 - [ ] compare two users side by side
 - [ ] ai profile summary (uses provider.ts)
 - [ ] repo ai chat (streaming, grounded in readme + file tree + recent commits, history saved per repo in localstorage)
@@ -77,10 +77,10 @@ HUGGINGFACE_API_KEY_1=
 GITHUB_TOKEN=
 
 ## current state
-phase: scaffold
+phase: github profile explorer
 status: complete
-last completed: initial project scaffold
-next task: username search + profile page
+last completed: github api client, username search, and profile page
+next task: compare two users side by side
 
 ## decisions log
 - no database: localstorage is enough for this challenge
@@ -88,6 +88,7 @@ next task: username search + profile page
 - openai sdk for cerebras/sambanova/openrouter: they're all openai-compatible so no extra sdk needed
 - gemini and huggingface last: quota too low for primary use
 - use placeholder modules until their corresponding feature phase begins
+- github requests stay in server components and server-side client helpers
 
 ## known issues
 none yet
