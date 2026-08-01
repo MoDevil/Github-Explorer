@@ -28,7 +28,7 @@ function topLanguages(repos: GitHubRepo[]): string {
     }
   });
 
-  const languages = [...counts.entries()]
+  const languages = Array.from(counts.entries())
     .sort((first, second) => second[1] - first[1])
     .slice(0, 3)
     .map(([language, count]) => `${language} (${count})`);
