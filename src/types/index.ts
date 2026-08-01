@@ -40,3 +40,14 @@ export interface GitHubTreeItem {
   path: string;
   type: string;
 }
+
+export interface ComparedUser {
+  user: GitHubUser;
+  repos: GitHubRepo[];
+  averageCommitsPerRepo: number;
+}
+
+export interface ComparisonResult {
+  first: ComparedUser;
+  second: ComparedUser;
+}

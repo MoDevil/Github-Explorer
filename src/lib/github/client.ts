@@ -87,9 +87,10 @@ export async function getRepoTree(
 export async function getRepoCommits(
   owner: string,
   repo: string,
+  limit = 10,
 ): Promise<GitHubCommit[]> {
   const response = await githubFetch(
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=10`,
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=${limit}`,
   );
   return response.json() as Promise<GitHubCommit[]>;
 }
