@@ -60,7 +60,7 @@ a next.js app that lets you search github profiles, compare users, get ai summar
 - [x] username search + profile page (avatar, name, bio, followers, following, public repos count)
 - [x] repo listing per user (name, description, stars, language, forks, link)
 - [x] compare two users side by side
-- [ ] ai profile summary (uses provider.ts)
+- [x] ai profile summary (uses provider.ts)
 - [ ] repo ai chat (streaming, grounded in readme + file tree + recent commits, history saved per repo in localstorage)
 - [ ] notes (save notes per user or per repo, shown on next visit, localstorage)
 - [ ] deploy to vercel
@@ -77,10 +77,10 @@ HUGGINGFACE_API_KEY_1=
 GITHUB_TOKEN=
 
 ## current state
-phase: user comparison
+phase: ai profile summary
 status: complete
-last completed: user comparison page and metrics
-next task: ai profile summary
+last completed: ai provider fallback chain and profile summary
+next task: repo ai chat
 
 ## decisions log
 - no database: localstorage is enough for this challenge
@@ -90,6 +90,7 @@ next task: ai profile summary
 - use placeholder modules until their corresponding feature phase begins
 - github requests stay in server components and server-side client helpers
 - compare requests use a server route to keep the optional github token private
+- ai provider rotation is selected before streaming starts and stays server-side
 
 ## known issues
 none yet
