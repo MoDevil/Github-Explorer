@@ -2,7 +2,9 @@ import type { GitHubRepo } from "@/types";
 
 interface RepoCardProps {
   isChatOpen: boolean;
+  isNotesOpen: boolean;
   onChatToggle: () => void;
+  onNotesToggle: () => void;
   repo: GitHubRepo;
 }
 
@@ -20,7 +22,13 @@ function formatUpdatedDate(date: string): string {
   }).format(new Date(date));
 }
 
-export function RepoCard({ isChatOpen, onChatToggle, repo }: RepoCardProps) {
+export function RepoCard({
+  isChatOpen,
+  isNotesOpen,
+  onChatToggle,
+  onNotesToggle,
+  repo,
+}: RepoCardProps) {
   const languageColor = repo.language
     ? languageColors[repo.language] ?? "bg-gray-500"
     : "bg-gray-500";
@@ -60,6 +68,13 @@ export function RepoCard({ isChatOpen, onChatToggle, repo }: RepoCardProps) {
           type="button"
         >
           {isChatOpen ? "close chat" : "chat"}
+        </button>
+        <button
+          className="text-gray-400 transition hover:text-gray-200"
+          onClick={onNotesToggle}
+          type="button"
+        >
+          {isNotesOpen ? "close notes" : "notes"}
         </button>
       </div>
     </article>

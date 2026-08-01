@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { RepoChat } from "@/components/chat/RepoChat";
+import { NoteEditor } from "@/components/notes/NoteEditor";
 import type { GitHubRepo } from "@/types";
 import { RepoCard } from "./RepoCard";
 
@@ -11,7 +12,8 @@ interface RepoListProps {
 }
 
 export function RepoList({ owner, repos }: RepoListProps) {
-  const [openRepoName, setOpenRepoName] = useState<string | null>(null);
+  const [openChatName, setOpenChatName] = useState<string | null>(null);
+  const [openNotesName, setOpenNotesName] = useState<string | null>(null);
 
   if (repos.length === 0) {
     return <p className="py-8 text-gray-400">No public repositories found.</p>;
@@ -22,16 +24,28 @@ export function RepoList({ owner, repos }: RepoListProps) {
       {repos.map((repo) => (
         <div key={repo.id}>
           <RepoCard
-            isChatOpen={openRepoName === repo.name}
+            isChatOpen={openChatName === repo.name}
+            isNotesOpen={openNotesName === repo.name}
             onChatToggle={() =>
-              setOpenRepoName((currentRepoName) =>
-                currentRepoName === repo.name ? null : repo.name,
+              setOpenChatName((current) =>
+                current === repo.name ? null : repo.name,
+              )
+            }
+            onNotesToggle={() =>
+              setOpenNotesName((current) =>
+                current === repo.name ? null : repo.name,
               )
             }
             repo={repo}
           />
-          {openRepoName === repo.name && (
+          {openChatName === repo.name && (
             <RepoChat owner={owner} repoName={repo.name} />
+          )}
+          {openNotesName === repo.name && (
+            <NoteEditor
+              noteKey={`repo_${owner}_${repo.name}`}
+              label={`notes for ${repo.name}`}
+            />
           )}
         </div>
       ))}
