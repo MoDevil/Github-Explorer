@@ -36,4 +36,4 @@ at least one ai provider key is needed for ai features.
 
 ## live demo
 
-[link here]
+[github-explorer-six-wheat.vercel.app](https://github-explorer-six-wheat.vercel.app)
