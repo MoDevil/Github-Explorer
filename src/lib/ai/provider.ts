@@ -6,6 +6,24 @@ const encoder = new TextEncoder();
 const unavailableMessage =
   "sorry, all ai providers are currently unavailable. please try again later.";
 
+export interface AIMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+function getConversation(
+  prompt: string,
+  messages: AIMessage[] | undefined,
+  systemPrompt: string | undefined,
+) {
+  return [
+    ...(systemPrompt ? [{ role: "system" as const, content: systemPrompt }] : []),
+    ...(messages && messages.length > 0
+      ? messages
+      : [{ role: "user" as const, content: prompt }]),
+  ];
+}
+
 function textStream(text: string): ReadableStream<Uint8Array> {
   return new ReadableStream({
     start(controller) {
@@ -35,10 +53,15 @@ function streamFromChunks(
   });
 }
 
-async function tryGroq(apiKey: string, prompt: string): Promise<ReadableStream<Uint8Array>> {
+async function tryGroq(
+  apiKey: string,
+  prompt: string,
+  messages?: AIMessage[],
+  systemPrompt?: string,
+): Promise<ReadableStream<Uint8Array>> {
   const groq = new Groq({ apiKey });
   const completion = await groq.chat.completions.create({
-    messages: [{ role: "user", content: prompt }],
+    messages: getConversation(prompt, messages, systemPrompt),
     model: "llama-3.3-70b-versatile",
     stream: true,
   });
@@ -55,10 +78,12 @@ async function tryOpenAICompatible(
   apiKey: string,
   model: string,
   prompt: string,
+  messages?: AIMessage[],
+  systemPrompt?: string,
 ): Promise<ReadableStream<Uint8Array>> {
   const client = new OpenAI({ apiKey, baseURL });
   const completion = await client.chat.completions.create({
-    messages: [{ role: "user", content: prompt }],
+    messages: getConversation(prompt, messages, systemPrompt),
     model,
     stream: true,
   });
@@ -70,10 +95,23 @@ async function tryOpenAICompatible(
   });
 }
 
-async function tryGemini(apiKey: string, prompt: string): Promise<ReadableStream<Uint8Array>> {
+async function tryGemini(
+  apiKey: string,
+  prompt: string,
+  messages?: AIMessage[],
+  systemPrompt?: string,
+): Promise<ReadableStream<Uint8Array>> {
   const gemini = new GoogleGenerativeAI(apiKey);
-  const model = gemini.getGenerativeModel({ model: "gemini-2.0-flash" });
-  const result = await model.generateContentStream(prompt);
+  const model = gemini.getGenerativeModel({
+    model: "gemini-2.0-flash",
+    ...(systemPrompt ? { systemInstruction: systemPrompt } : {}),
+  });
+  const history = (messages ?? []).slice(0, -1).map((message) => ({
+    parts: [{ text: message.content }],
+    role: message.role === "assistant" ? "model" : "user",
+  }));
+  const latestMessage = messages?.at(-1)?.content ?? prompt;
+  const result = await model.startChat({ history }).sendMessageStream(latestMessage);
 
   return streamFromChunks(async function* () {
     for await (const chunk of result.stream) {
@@ -85,11 +123,19 @@ async function tryGemini(apiKey: string, prompt: string): Promise<ReadableStream
 async function tryHuggingFace(
   apiKey: string,
   prompt: string,
+  messages?: AIMessage[],
+  systemPrompt?: string,
 ): Promise<ReadableStream<Uint8Array>> {
+  const conversation = (messages ?? [])
+    .map((message) => `${message.role}: ${message.content}`)
+    .join("\n");
+  const flattenedPrompt = `${systemPrompt ? `${systemPrompt}\n\n` : ""}${
+    conversation || prompt
+  }`;
   const response = await fetch(
     "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.3",
     {
-      body: JSON.stringify({ inputs: prompt, stream: true }),
+      body: JSON.stringify({ inputs: flattenedPrompt, stream: true }),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
@@ -157,7 +203,11 @@ async function tryHuggingFace(
   });
 }
 
-export async function generateText(prompt: string): Promise<ReadableStream<Uint8Array>> {
+export async function generateText(
+  prompt: string,
+  messages?: AIMessage[],
+  systemPrompt?: string,
+): Promise<ReadableStream<Uint8Array>> {
   const groqKeys = [process.env.GROQ_API_KEY_1, process.env.GROQ_API_KEY_2];
   for (const apiKey of groqKeys) {
     if (!apiKey) {
@@ -165,7 +215,7 @@ export async function generateText(prompt: string): Promise<ReadableStream<Uint8
     }
 
     try {
-      return await tryGroq(apiKey, prompt);
+      return await tryGroq(apiKey, prompt, messages, systemPrompt);
     } catch {
       // try the next key or provider
     }
@@ -183,7 +233,14 @@ export async function generateText(prompt: string): Promise<ReadableStream<Uint8
     }
 
     try {
-      return await tryOpenAICompatible(baseURL, apiKey, model, prompt);
+      return await tryOpenAICompatible(
+        baseURL,
+        apiKey,
+        model,
+        prompt,
+        messages,
+        systemPrompt,
+      );
     } catch {
       // try the next provider
     }
@@ -196,7 +253,7 @@ export async function generateText(prompt: string): Promise<ReadableStream<Uint8
     }
 
     try {
-      return await tryGemini(apiKey, prompt);
+      return await tryGemini(apiKey, prompt, messages, systemPrompt);
     } catch {
       // try the next key or provider
     }
@@ -204,7 +261,12 @@ export async function generateText(prompt: string): Promise<ReadableStream<Uint8
 
   if (process.env.HUGGINGFACE_API_KEY_1) {
     try {
-      return await tryHuggingFace(process.env.HUGGINGFACE_API_KEY_1, prompt);
+      return await tryHuggingFace(
+        process.env.HUGGINGFACE_API_KEY_1,
+        prompt,
+        messages,
+        systemPrompt,
+      );
     } catch {
       // return the user-facing fallback below
     }
