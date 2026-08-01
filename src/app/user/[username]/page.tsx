@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AISummary } from "@/components/profile/AISummary";
-import { NoteEditor } from "@/components/notes/NoteEditor";
+import { ProfileNotes } from "@/components/notes/ProfileNotes";
 import { UserProfile } from "@/components/profile/UserProfile";
 import { RepoList } from "@/components/repos/RepoList";
 import { getUser, getUserRepos } from "@/lib/github/client";
@@ -51,10 +51,7 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
           </div>
           <div className="mt-8">
             <h2 className="mb-4 text-xl font-semibold">profile notes</h2>
-            <NoteEditor
-              noteKey={`user_${user.login}`}
-              label={`notes for ${user.login}`}
-            />
+            <ProfileNotes username={user.login} />
           </div>
         </div>
       </main>
